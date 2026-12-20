@@ -1,0 +1,276 @@
+<!-- ====== LATIHAN SOAL (Firebase, tanpa login) - SATU FILE ====== -->
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Latihan%20Soal%22%2C%22short_name%22%3A%22Latihan%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%234f46e5%22%7D">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+#ls-root,#ls-root *{box-sizing:border-box}
+#ls-root{position:fixed;inset:0;z-index:99999;background:#fff;color:#1e293b;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto}
+#ls-root{--p:#4f46e5;--p2:#eef2ff;--ok:#16a34a;--bad:#dc2626;--bd:#e2e8f0}
+.ls-side{position:fixed;left:0;top:0;bottom:0;width:220px;padding:20px 14px;background:rgba(248,250,252,.85);backdrop-filter:blur(12px);border-right:1px solid var(--bd)}
+.ls-logo{font-weight:800;font-size:18px;color:var(--p);margin:0 8px 20px}
+.ls-nav button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;margin-bottom:6px;border:0;border-radius:12px;background:none;font:600 14px inherit;color:#475569;cursor:pointer;text-align:left}
+.ls-nav button.on{background:var(--p2);color:var(--p)}
+.ls-main{margin-left:220px;padding:28px;max-width:980px}
+h2{margin:0 0 4px;font-size:22px}.sub{color:#64748b;margin:0 0 20px;font-size:14px}
+.card{background:rgba(255,255,255,.8);backdrop-filter:blur(10px);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 4px 18px rgba(15,23,42,.04)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.btn{border:0;border-radius:12px;padding:10px 18px;font:600 14px inherit;background:var(--p);color:#fff;cursor:pointer}
+.btn.sec{background:var(--p2);color:var(--p)}.btn.del{background:#fee2e2;color:var(--bad)}.btn:disabled{opacity:.5}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:10px;font:14px inherit;margin-bottom:10px;background:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:0 0 auto}
+.qimg{width:100%;max-width:640px;border:1px solid var(--bd);border-radius:12px;display:block;margin:10px 0}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:640px}
+.opt{padding:14px;border:2px solid var(--bd);border-radius:12px;background:#fff;font:700 18px inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:#dcfce7}.opt.no{border-color:var(--bad);background:#fee2e2}
+.bar{height:8px;background:var(--bd);border-radius:8px;overflow:hidden;margin:8px 0 14px}.bar i{display:block;height:100%;background:var(--p)}
+.empty{text-align:center;color:#94a3b8;padding:50px 10px}
+.badge{display:inline-block;background:#fef9c3;color:#854d0e;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:600;margin-bottom:14px}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;background:var(--p2);color:var(--p);font-size:12px;font-weight:600}
+.big{font-size:54px;font-weight:800;color:var(--p)}
+.chips span{display:inline-block;width:34px;height:34px;line-height:34px;text-align:center;border-radius:10px;margin:3px;font-weight:700;color:#fff}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1e293b;color:#fff;padding:10px 18px;border-radius:12px;z-index:100000;font-size:14px}
+.draft{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.draft img{width:min(420px,100%);border:1px solid var(--bd);border-radius:10px}
+@media(max-width:768px){
+.ls-side{top:auto;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;padding:6px;border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 30px rgba(15,23,42,.18);background:rgba(255,255,255,.88)}
+.ls-logo{display:none}.ls-nav{display:flex}.ls-nav button{flex:1;flex-direction:column;gap:2px;font-size:11px;margin:0;padding:8px 4px;text-align:center}
+.ls-main{margin:0;padding:18px 14px calc(100px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+<div id="ls-root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<script type="module">
+// KONFIGURASI APLIKASI
+const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+
+// PASTE FIREBASE CONFIG ANDA DI SINI
+const firebaseConfig = {
+  apiKey: "AIzaSyAGcT1VSq0XIFVXXQ4HGPjKPtYv6szswRA",
+  authDomain: "soal-latihan-b044c.firebaseapp.com",
+  projectId: "soal-latihan-b044c",
+  storageBucket: "soal-latihan-b044c.firebasestorage.app",
+  messagingSenderId: "205268045236",
+  appId: "1:205268045236:web:481781881751b5061876e1"
+};
+
+const root = document.getElementById('ls-root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ms = v => v && v.toMillis ? v.toMillis() : (v || 0);
+const fmt = v => v ? new Date(ms(v)).toLocaleString('id-ID', {dateStyle:'medium', timeStyle:'short'}) : '-';
+
+// ===== DATA LAYER =====
+let db = null;
+const mem = { sets: [], qs: {}, att: [] };
+if (IS_PREVIEW) {
+  const svg = t => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="560" height="150"><rect width="100%" height="100%" fill="#f8fafc"/><text x="20" y="45" font-size="22" font-family="sans-serif">${t}</text><text x="20" y="100" font-size="20" font-family="sans-serif">A. 4   B. 5   C. 6   D. 7</text></svg>`);
+  mem.sets.push({ id: 'demo', title: 'Contoh Paket Soal', subject: 'Matematika', grade: 'Kelas 1', questionCount: 2, createdAt: Date.now() });
+  mem.qs.demo = [{ id: 'a', number: 1, correct: 'B', imageData: svg('1. Berapa hasil 2 + 3 ?') }, { id: 'b', number: 2, correct: 'C', imageData: svg('2. Berapa hasil 9 - 3 ?') }];
+} else {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+}
+const API = {
+  async sets() {
+    if (IS_PREVIEW) return [...mem.sets];
+    const s = await db.collection('quizSets').orderBy('createdAt', 'desc').get();
+    return s.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+  async qs(id) {
+    if (IS_PREVIEW) return mem.qs[id] || [];
+    const s = await db.collection('quizSets').doc(id).collection('questions').orderBy('number').get();
+    return s.docs.map(d => ({ id: d.id, ...d.data() }));
+  },
+  async save(meta, qs) {
+    if (IS_PREVIEW) { const id = 'p' + Date.now(); mem.sets.unshift({ id, ...meta, questionCount: qs.length, createdAt: Date.now() }); mem.qs[id] = qs.map((q, i) => ({ id: 'q' + i, ...q })); return; }
+    const ref = db.collection('quizSets').doc();
+    await ref.set({ ...meta, questionCount: qs.length, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+    for (let i = 0; i < qs.length; i += 20) {
+      const b = db.batch();
+      qs.slice(i, i + 20).forEach(q => b.set(ref.collection('questions').doc(), q));
+      await b.commit();
+    }
+  },
+  async del(id) {
+    if (IS_PREVIEW) { mem.sets = mem.sets.filter(s => s.id !== id); delete mem.qs[id]; mem.att = mem.att.filter(a => a.setId !== id); return; }
+    const ref = db.collection('quizSets').doc(id);
+    for (const col of [ref.collection('questions'), db.collection('attempts').where('setId', '==', id)]) {
+      const s = await col.get();
+      for (let i = 0; i < s.docs.length; i += 400) {
+        const b = db.batch(); s.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit();
+      }
+    }
+    await ref.delete();
+  },
+  async rename(id, title) {
+    if (IS_PREVIEW) { const s = mem.sets.find(x => x.id === id); if (s) s.title = title; return; }
+    await db.collection('quizSets').doc(id).update({ title });
+  },
+  async addAttempt(a) {
+    if (IS_PREVIEW) { mem.att.push({ id: 'x' + Date.now(), ...a, createdAt: Date.now() }); return; }
+    await db.collection('attempts').add({ ...a, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+  },
+  async attempts(setId) {
+    let r;
+    if (IS_PREVIEW) r = mem.att.filter(a => a.setId === setId);
+    else { const s = await db.collection('attempts').where('setId', '==', setId).get(); r = s.docs.map(d => ({ id: d.id, ...d.data() })); }
+    return r.sort((a, b) => ms(b.createdAt) - ms(a.createdAt));
+  }
+};
+
+// ===== UTIL UI =====
+let view = 'home', nick = '', Q = null, draft = null;
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2800); }
+function shell(inner) {
+  const nav = [['home', '📚', 'Paket Soal'], ['upload', '⬆️', 'Upload Soal'], ['manage', '⚙️', 'Kelola']];
+  const active = ['quiz', 'result', 'nick'].includes(view) ? 'home' : view;
+  root.innerHTML = `<aside class="ls-side"><div class="ls-logo">🎓 Latihan Soal</div><nav class="ls-nav">${nav.map(n => `<button data-nav="${n[0]}" class="${active === n[0] ? 'on' : ''}"><span>${n[1]}</span>${n[2]}</button>`).join('')}</nav></aside><main class="ls-main">${IS_PREVIEW ? '<div class="badge">MODE PREVIEW — data hanya di memori, akan hilang saat refresh</div>' : ''}${inner}</main>`;
+  root.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => go(b.dataset.nav));
+}
+function go(v) { view = v; render(); root.scrollTop = 0; }
+async function render() {
+  try { await ({ home: vHome, nick: vNick, quiz: vQuiz, result: vResult, upload: vUpload, manage: vManage })[view](); }
+  catch (e) { shell(`<div class="empty">Terjadi kesalahan: ${esc(e.message)}</div>`); }
+}
+
+// ===== BERANDA =====
+async function vHome() {
+  shell('<div class="empty">Memuat…</div>');
+  const sets = await API.sets();
+  shell(`<h2>Paket Soal</h2><p class="sub">Pilih paket latihan lalu mulai mengerjakan.</p>` + (sets.length ? `<div class="grid">${sets.map(s => `<div class="card"><span class="pill">${esc(s.subject || 'Umum')} · ${esc(s.grade || '-')}</span><h3 style="margin:10px 0 4px">${esc(s.title)}</h3><p class="sub" style="margin-bottom:14px">${s.questionCount} soal</p><button class="btn" data-start="${s.id}">Mulai Latihan</button></div>`).join('')}</div>` : '<div class="empty">Belum ada paket soal.<br>Buka menu <b>Upload Soal</b> untuk memasukkan PDF soal.</div>'));
+  root.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { Q = { set: sets.find(s => s.id === b.dataset.start), qs: null, i: 0, ans: [], locked: false }; go('nick'); });
+}
+
+// ===== NAMA PANGGILAN =====
+function vNick() {
+  shell(`<h2>${esc(Q.set.title)}</h2><p class="sub">${Q.set.questionCount} soal</p><div class="card" style="max-width:420px"><label>Nama panggilan</label><input id="nk" maxlength="30" placeholder="Contoh: Budi" value="${esc(nick)}"><button class="btn" id="go">Mulai</button></div>`);
+  const f = async () => { const v = document.getElementById('nk').value.trim(); if (!v) return toast('Isi nama panggilan dulu'); nick = v; Q.qs = await API.qs(Q.set.id); if (!Q.qs.length) return toast('Paket ini belum berisi soal'); Q.i = 0; Q.ans = []; go('quiz'); };
+  document.getElementById('go').onclick = f;
+}
+
+// ===== LATIHAN =====
+function vQuiz() {
+  const q = Q.qs[Q.i], a = Q.ans[Q.i], n = Q.qs.length;
+  shell(`<h2>${esc(Q.set.title)}</h2><div class="row" style="justify-content:space-between"><span class="sub">Soal ${Q.i + 1} dari ${n} · ${esc(nick)}</span></div><div class="bar"><i style="width:${(Q.i + (a ? 1 : 0)) / n * 100}%"></i></div>
+  <img class="qimg" src="${q.imageData}" alt="Soal ${q.number}"><div class="opts">${['A', 'B', 'C', 'D'].map(L => `<button class="opt ${a ? (L === q.correct ? 'ok' : (L === a ? 'no' : '')) : ''}" data-l="${L}" ${a ? 'disabled' : ''}>${L}</button>`).join('')}</div>
+  <p style="font-weight:600;min-height:24px;color:${a === q.correct ? 'var(--ok)' : 'var(--bad)'}">${a ? (a === q.correct ? '✅ Benar!' : '❌ Kurang tepat. Jawaban benar: ' + q.correct) : ''}</p>
+  <div class="row"><button class="btn sec" id="pv" ${Q.i === 0 ? 'disabled' : ''}>← Sebelumnya</button><button class="btn" id="nx" ${a ? '' : 'disabled'}>${Q.i === n - 1 ? 'Selesai' : 'Berikutnya →'}</button></div>`);
+  root.querySelectorAll('.opt').forEach(b => b.onclick = () => { Q.ans[Q.i] = b.dataset.l; vQuiz(); });
+  document.getElementById('pv').onclick = () => { Q.i--; vQuiz(); };
+  document.getElementById('nx').onclick = async () => {
+    if (Q.i < n - 1) { Q.i++; vQuiz(); return; }
+    Q.score = Q.qs.filter((x, i) => Q.ans[i] === x.correct).length;
+    try { await API.addAttempt({ setId: Q.set.id, nickname: nick, score: Q.score, total: n, answers: Q.ans.join('') }); } catch (e) { toast('Skor gagal disimpan: ' + e.message); }
+    go('result');
+  };
+}
+
+// ===== HASIL =====
+function vResult() {
+  const n = Q.qs.length, pct = Math.round(Q.score / n * 100);
+  shell(`<h2>Hasil Latihan</h2><p class="sub">${esc(nick)} · ${esc(Q.set.title)}</p><div class="card" style="text-align:center;max-width:520px"><div class="big">${pct}</div><p>${Q.score} benar dari ${n} soal</p></div>
+  <div class="card chips"><b>Rincian jawaban</b><br>${Q.qs.map((q, i) => `<span style="background:${Q.ans[i] === q.correct ? 'var(--ok)' : 'var(--bad)'}" title="Jawabanmu ${Q.ans[i]}, kunci ${q.correct}">${q.number}</span>`).join('')}<p class="sub" style="margin-top:10px">Hijau = benar, merah = salah (arahkan kursor untuk melihat kunci).</p></div>
+  <div class="row"><button class="btn" id="re">Ulangi</button><button class="btn sec" id="hm">Ke Beranda</button></div>`);
+  document.getElementById('re').onclick = () => { Q.i = 0; Q.ans = []; go('quiz'); };
+  document.getElementById('hm').onclick = () => go('home');
+}
+
+// ===== UPLOAD PDF =====
+async function parsePdf(file, prog) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const qs = [], key = {};
+  for (let p = 1; p <= pdf.numPages; p++) {
+    prog(`Membaca halaman ${p} dari ${pdf.numPages}…`);
+    const page = await pdf.getPage(p), vp = page.getViewport({ scale: 1.3 }), tc = await page.getTextContent(), lines = [];
+    tc.items.forEach(it => {
+      if (!it.str.trim()) return;
+      const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
+      let L = lines.find(l => Math.abs(l.y - y) < 3);
+      if (!L) { L = { y, x, parts: [], h: (it.height || 10) * 1.3 }; lines.push(L); }
+      L.parts.push({ x, s: it.str }); L.x = Math.min(L.x, x);
+    });
+    lines.sort((a, b) => a.y - b.y);
+    lines.forEach(l => { l.parts.sort((a, b) => a.x - b.x); l.t = l.parts.map(q => q.s).join(' ').replace(/\s+/g, ' ').trim(); });
+    if (lines.some(l => /KUNCI JAWABAN/i.test(l.t))) {
+      lines.forEach(l => { const m = l.t.match(/^(\d{1,2})\s*\.?\s*([A-D])$/i); if (m) key[+m[1]] = m[2].toUpperCase(); });
+      continue;
+    }
+    const starts = lines.filter(l => l.x < vp.width * 0.22 && /^\d{1,2}\s*\.\s*\S/.test(l.t));
+    if (!starts.length) continue;
+    const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+    const lastY = lines[lines.length - 1].y + 14;
+    starts.forEach((s, i) => {
+      const top = Math.max(0, s.y - s.h - 6);
+      const bot = Math.min(vp.height, starts[i + 1] ? starts[i + 1].y - starts[i + 1].h - 6 : lastY + 14);
+      const x0 = vp.width * 0.15, w = vp.width * 0.76, h = Math.max(10, bot - top);
+      const c2 = document.createElement('canvas'); c2.width = w; c2.height = h;
+      c2.getContext('2d').drawImage(cv, x0, top, w, h, 0, 0, w, h);
+      qs.push({ number: +s.t.match(/^(\d+)/)[1], imageData: c2.toDataURL('image/jpeg', 0.72) });
+    });
+  }
+  qs.forEach(q => q.correct = key[q.number] || '');
+  return qs.sort((a, b) => a.number - b.number);
+}
+function vUpload() {
+  const dr = draft;
+  shell(`<h2>Upload Soal (PDF)</h2><p class="sub">PDF berformat soal bernomor, pilihan A–D, dan halaman “KUNCI JAWABAN” dibaca otomatis.</p>
+  <div class="card" style="max-width:640px"><label>Judul paket</label><input id="ti" placeholder="Contoh: IOB Rising Star – Matematika Kelas 1" value="${esc(dr?.meta.title || '')}">
+  <div class="row"><div style="flex:1;min-width:140px"><label>Mata pelajaran</label><input id="su" value="${esc(dr?.meta.subject || 'Matematika')}"></div><div style="flex:1;min-width:140px"><label>Kelas</label><input id="gr" value="${esc(dr?.meta.grade || '')}" placeholder="Kelas 1"></div></div>
+  <label>File PDF</label><input type="file" id="fl" accept="application/pdf"><button class="btn" id="rd">Baca PDF</button> <span id="pg" class="sub"></span></div>
+  ${dr ? `<h3>Pratinjau &amp; koreksi (${dr.qs.length} soal)</h3>${dr.qs.map((q, i) => `<div class="card draft"><img src="${q.imageData}"><div><b>Soal ${q.number}</b><br><br><label>Kunci jawaban</label><select data-k="${i}"><option value="">— pilih —</option>${['A', 'B', 'C', 'D'].map(L => `<option ${q.correct === L ? 'selected' : ''}>${L}</option>`).join('')}</select><button class="btn del" data-d="${i}">Hapus soal</button></div></div>`).join('')}<button class="btn" id="sv">Simpan Paket</button>` : ''}`);
+  const meta = () => ({ title: document.getElementById('ti').value.trim(), subject: document.getElementById('su').value.trim(), grade: document.getElementById('gr').value.trim() });
+  document.getElementById('rd').onclick = async () => {
+    const f = document.getElementById('fl').files[0]; if (!f) return toast('Pilih file PDF dulu');
+    const m = meta(), btn = document.getElementById('rd'); btn.disabled = true;
+    try {
+      const qs = await parsePdf(f, t => document.getElementById('pg').textContent = t);
+      if (!qs.length) { btn.disabled = false; document.getElementById('pg').textContent = 'Tidak ada soal terdeteksi di PDF ini.'; return; }
+      if (!m.title) m.title = f.name.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+      draft = { meta: m, qs }; vUpload();
+    } catch (e) { btn.disabled = false; document.getElementById('pg').textContent = 'Gagal membaca PDF: ' + e.message; }
+  };
+  root.querySelectorAll('[data-k]').forEach(s => s.onchange = () => draft.qs[+s.dataset.k].correct = s.value);
+  root.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { draft.meta = meta(); draft.qs.splice(+b.dataset.d, 1); vUpload(); });
+  const sv = document.getElementById('sv');
+  if (sv) sv.onclick = async () => {
+    const m = meta(); if (!m.title) return toast('Isi judul paket');
+    if (!draft.qs.length) return toast('Tidak ada soal');
+    if (draft.qs.some(q => !q.correct)) return toast('Masih ada soal tanpa kunci jawaban');
+    sv.disabled = true;
+    try { await API.save(m, draft.qs.map(q => ({ number: q.number, correct: q.correct, imageData: q.imageData }))); draft = null; toast('Paket soal tersimpan'); go('home'); }
+    catch (e) { sv.disabled = false; toast('Gagal menyimpan: ' + e.message); }
+  };
+}
+
+// ===== KELOLA =====
+async function vManage() {
+  shell('<div class="empty">Memuat…</div>');
+  const sets = await API.sets();
+  shell(`<h2>Kelola Paket</h2><p class="sub">Ganti nama, hapus paket, dan lihat riwayat skor.</p>` + (sets.length ? sets.map(s => `<div class="card"><div class="row" style="justify-content:space-between"><div><b>${esc(s.title)}</b><div class="sub" style="margin:2px 0 0">${s.questionCount} soal · dibuat ${fmt(s.createdAt)}</div></div><div class="row"><button class="btn sec" data-h="${s.id}">Riwayat Skor</button><button class="btn sec" data-r="${s.id}">Ganti Nama</button><button class="btn del" data-x="${s.id}">Hapus</button></div></div><div id="h-${s.id}"></div></div>`).join('') : '<div class="empty">Belum ada paket soal.</div>'));
+  root.querySelectorAll('[data-h]').forEach(b => b.onclick = async () => {
+    const box = document.getElementById('h-' + b.dataset.h); if (box.innerHTML) { box.innerHTML = ''; return; }
+    const a = await API.attempts(b.dataset.h);
+    box.innerHTML = a.length ? `<table style="width:100%;margin-top:12px;font-size:14px;border-collapse:collapse"><tr style="text-align:left;color:#64748b"><th>Nama</th><th>Skor</th><th>Waktu</th></tr>${a.map(x => `<tr style="border-top:1px solid var(--bd)"><td style="padding:6px 0">${esc(x.nickname)}</td><td>${x.score}/${x.total}</td><td>${fmt(x.createdAt)}</td></tr>`).join('')}</table>` : '<p class="sub" style="margin-top:12px">Belum ada riwayat.</p>';
+  });
+  root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+    const box = document.getElementById('h-' + b.dataset.r), s = sets.find(x => x.id === b.dataset.r);
+    box.innerHTML = `<div class="row" style="margin-top:12px"><input id="rn" value="${esc(s.title)}" style="max-width:360px;margin:0"><button class="btn" id="rs">Simpan</button></div>`;
+    document.getElementById('rs').onclick = async () => { const v = document.getElementById('rn').value.trim(); if (!v) return; await API.rename(s.id, v); toast('Nama diperbarui'); vManage(); };
+  });
+  root.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+    if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'Yakin hapus?'; setTimeout(() => { b.dataset.c = ''; b.textContent = 'Hapus'; }, 3500); return; }
+    b.disabled = true; try { await API.del(b.dataset.x); toast('Paket dihapus'); vManage(); } catch (e) { toast('Gagal menghapus: ' + e.message); b.disabled = false; }
+  });
+}
+
+// ===== PWA: Service Worker dari Blob =====
+try {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    const u = URL.createObjectURL(new Blob(["self.addEventListener('fetch',()=>{});"], { type: 'text/javascript' }));
+    navigator.serviceWorker.register(u).catch(() => {});
+  }
+} catch (e) {}
+
+render();
+</script>
